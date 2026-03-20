@@ -12,7 +12,7 @@ gcalcli를 사용한 Google Calendar 관리 스킬입니다.
 **항상 wrapper 스크립트 사용:**
 
 ```bash
-/Users/uni4love/project/workspace/211-withwiz/claude-utils/claude-skills/google-calendar/scripts/gcal.sh <command>
+~/.claude/skills/google-calendar/scripts/gcal.sh <command>
 ```
 
 Wrapper가 자동으로:
