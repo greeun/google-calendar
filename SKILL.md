@@ -1,151 +1,157 @@
 ---
 name: google-calendar
-description: Google Calendar 일정 CRUD. "오늘 일정", "내일 2시 미팅 추가", "세미나 검색" 등 일정 관련 요청에 사용.
+version: 1.1.0
+description: Use when the user wants to view, add, search, or delete events on their Google Calendar, or makes any personal scheduling/appointment request. Triggers — KO 일정 추가/등록, 구글 캘린더에 등록/넣어줘, 오늘/이번 주 일정, 약속/미팅/회의 잡아줘, 면접 일정, 스케줄 확인, 일정 검색/삭제. EN add/create a calendar event, put it on my calendar, schedule a meeting/appointment, what's on my calendar, today's/this week's agenda, find/search events, delete/cancel an event. Prefer this over manually building a Google Calendar link or .ics file.
 ---
 
 # Google Calendar Skill
 
-gcalcli를 사용한 Google Calendar 관리 스킬입니다.
+Manage Google Calendar — view, add, search, and delete events — from Claude Code using the `gcalcli` CLI, wrapped by `gcal.sh`.
 
-## 실행 방법
+## When to use
 
-**항상 wrapper 스크립트 사용:**
+Reach for this skill on any personal-calendar request: checking the day's or week's agenda, adding a meeting / appointment / interview, searching events by keyword, or deleting an event. When the user says "put it on my calendar" / "구글 캘린더에 등록해줘", use this skill — do NOT just generate a calendar URL or an `.ics` file.
+
+## How to run
+
+**Always use the wrapper script** (never call `gcalcli` directly):
 
 ```bash
 ~/.claude/skills/google-calendar/scripts/gcal.sh <command>
 ```
 
-Wrapper가 자동으로:
-- gcalcli 설치 확인
-- OAuth 인증 확인
-- 에러 시 가이드 제공
+The wrapper automatically:
+- Verifies gcalcli is installed
+- Verifies OAuth authentication
+- Prints setup guidance on error
 
-**필수 옵션:**
-- 일정 생성 시: `--calendar "Personal" --noprompt`
-- 조회 시: `--nocolor` (Claude가 읽기 쉽게)
+**Required options:**
+- Creating events: `--calendar "Personal" --noprompt`
+- Reading events: `--nocolor` (easier for Claude to parse)
 
-## 명령어 매핑
+## Command reference
 
-### 일정 조회 (agenda)
+### View events (agenda)
 
-| 사용자 요청 | 명령어 |
-|------------|--------|
-| "오늘 일정" | `gcal.sh agenda --nocolor` |
-| "이번 주 일정" | `gcal.sh agenda --nocolor "today" "1 week"` |
-| "내일 일정" | `gcal.sh agenda --nocolor "tomorrow"` |
-| "1월 28일 일정" | `gcal.sh agenda --nocolor "2026-01-28"` |
+| User asks | Command |
+|-----------|---------|
+| "Today's schedule" | `gcal.sh agenda --nocolor` |
+| "This week's schedule" | `gcal.sh agenda --nocolor "today" "1 week"` |
+| "Tomorrow's schedule" | `gcal.sh agenda --nocolor "tomorrow"` |
+| "Events on Jan 28" | `gcal.sh agenda --nocolor "2026-01-28"` |
 
-**형식:**
-- 항상 `--nocolor` 사용
-- 날짜 범위: `"시작" "종료"`
+**Format:**
+- Always pass `--nocolor`
+- Date range is `"start" "end"`
 
-### 일정 생성 (add)
+### Add an event (add)
 
-| 사용자 요청 | 명령어 |
-|------------|--------|
-| "내일 오후 2시 미팅" | `gcal.sh --calendar "Personal" add --title "미팅" --when "tomorrow 14:00" --duration 60 --noprompt` |
-| "1월 28일 20시 세미나 2시간" | `gcal.sh --calendar "Personal" add --title "세미나" --when "2026-01-28 20:00" --duration 120 --noprompt` |
+| User asks | Command |
+|-----------|---------|
+| "Meeting tomorrow at 2pm" | `gcal.sh --calendar "Personal" add --title "Meeting" --when "tomorrow 14:00" --duration 60 --noprompt` |
+| "2-hour seminar on Jan 28 at 8pm" | `gcal.sh --calendar "Personal" add --title "Seminar" --when "2026-01-28 20:00" --duration 120 --noprompt` |
 
-**필수:**
-- `--calendar "Personal"` - 대상 캘린더
-- `--noprompt` - 대화형 비활성화
+**Required:**
+- `--calendar "Personal"` — target calendar
+- `--noprompt` — disable interactive prompts
 
-**선택:**
-- `--description "내용"` - 설명
-- `--where "장소"` - 위치
-- `--duration MINUTES` - 기간 (기본: 60)
+**Optional:**
+- `--description "details"` — description
+- `--where "location"` — location
+- `--duration MINUTES` — duration (default: 60)
 
-### 일정 검색 (search)
-
-```bash
-gcal.sh search "키워드"
-```
-
-**예시:**
-- `gcal.sh search "세미나"` → 모든 세미나 일정 검색
-
-### 일정 삭제 (delete)
+### Search events (search)
 
 ```bash
-gcal.sh --calendar "Personal" delete --iamaexpert "제목" "날짜"
+gcal.sh search "keyword"
 ```
 
-**예시:**
-- `gcal.sh --calendar "Personal" delete --iamaexpert "테스트" "2026-01-23"`
+**Example:**
+- `gcal.sh search "seminar"` → find all seminar events
 
-**옵션:**
-- `--iamaexpert` - 확인 프롬프트 건너뜀
+### Delete an event (delete)
 
-## 시간 형식
+```bash
+gcal.sh --calendar "Personal" delete --iamaexpert "title" "date"
+```
 
-**자연어 (권장):**
-- `tomorrow 14:00` - 내일 오후 2시
-- `next monday 10am` - 다음 주 월요일 10시
-- `tomorrow afternoon` - 내일 오후
+**Example:**
+- `gcal.sh --calendar "Personal" delete --iamaexpert "Test" "2026-01-23"`
 
-**절대 시간:**
-- `2026-01-28 20:00` - ISO 형식
-- `YYYY-MM-DD HH:MM` 권장
+**Options:**
+- `--iamaexpert` — skip the confirmation prompt
 
-## 일정 기간
+## Time formats
 
-기본: **60분**
+**Natural language (preferred):**
+- `tomorrow 14:00` — tomorrow at 2 PM
+- `next monday 10am` — next Monday at 10 AM
+- `tomorrow afternoon` — tomorrow afternoon
 
-지정: `--duration MINUTES`
-- `--duration 30` → 30분
-- `--duration 120` → 2시간
+**Absolute time:**
+- `2026-01-28 20:00` — ISO format
+- `YYYY-MM-DD HH:MM` recommended
 
-## 캘린더
+## Event duration
 
-**목록 조회:**
+Default: **60 minutes**
+
+Set with `--duration MINUTES`:
+- `--duration 30` → 30 minutes
+- `--duration 120` → 2 hours
+
+## Calendars
+
+**List calendars:**
 ```bash
 gcal.sh list
 ```
 
-**특정 캘린더 사용:**
+**Use a specific calendar:**
 ```bash
-gcal.sh --calendar "캘린더명" <command>
+gcal.sh --calendar "CalendarName" <command>
 ```
 
-## 에러 처리
+## Error handling
 
-Wrapper 스크립트가 자동으로 처리:
+The wrapper script handles these automatically:
 
-**gcalcli 미설치** → 설치 방법 안내
-**OAuth 미인증** → 설정 가이드 출력
-**네트워크 에러** → gcalcli 에러 메시지 표시
+- **gcalcli not installed** → prints install instructions
+- **OAuth not authenticated** → prints the setup guide
+- **Network error** → surfaces gcalcli's error message
 
-## 예시
+## Examples
 
 ```bash
-# 오늘 일정
+# Today's schedule
 gcal.sh agenda --nocolor
 
-# 이번 주
+# This week
 gcal.sh agenda --nocolor "today" "1 week"
 
-# 일정 추가
+# Add an event
 gcal.sh --calendar "Personal" add \
-  --title "팀 미팅" \
+  --title "Team meeting" \
   --when "tomorrow 14:00" \
   --duration 60 \
   --noprompt
 
-# 검색
-gcal.sh search "미팅"
+# Search
+gcal.sh search "meeting"
 
-# 삭제
-gcal.sh --calendar "Personal" delete --iamaexpert "테스트" "2026-01-23"
+# Delete
+gcal.sh --calendar "Personal" delete --iamaexpert "Test" "2026-01-23"
 ```
 
-## 중요 사항
+## Key rules
 
-1. **항상 `gcal.sh` 사용** - gcalcli 직접 호출 금지
-2. **일정 생성**: `--calendar "Personal" --noprompt` 필수
-3. **일정 조회**: `--nocolor` 필수
-4. **시간 형식**: `YYYY-MM-DD HH:MM` 권장
+1. **Always use `gcal.sh`** — never call `gcalcli` directly.
+2. **Adding events**: `--calendar "Personal" --noprompt` are required.
+3. **Reading events**: `--nocolor` is required.
+4. **Time format**: prefer `YYYY-MM-DD HH:MM` for absolute times.
+5. **Prefer this skill** over manually generating a Google Calendar link or `.ics` file.
 
-## 문제 해결
+## Troubleshooting
 
-`gcal.sh`가 자동으로 처리.
-재인증 필요 시: `rm ~/.gcalcli_oauth && gcalcli list`
+`gcal.sh` handles most issues automatically.
+To re-authenticate: `rm ~/.gcalcli_oauth && gcalcli list`
