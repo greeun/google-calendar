@@ -33,8 +33,7 @@ if [ -z "$GCALCLI_PATH" ]; then
     exit 1
 fi
 
-# 2. Check authentication (probe with the list command)
-if ! $GCALCLI_PATH list --nocolor &> /dev/null; then
+print_oauth_guide() {
     echo -e "${YELLOW}⚠️  gcalcli OAuth authentication is required.${NC}" >&2
     echo "" >&2
     echo "Setup:" >&2
@@ -64,7 +63,28 @@ if ! $GCALCLI_PATH list --nocolor &> /dev/null; then
     echo "7. Complete Google account authentication in the browser" >&2
     echo "" >&2
     echo -e "${GREEN}Once setup is complete, try again.${NC}" >&2
-    exit 1
+}
+
+# 2. Check authentication (probe with the list command).
+# Skip the probe for `list` itself - the real command below already runs
+# list, so probing would call the API twice for nothing.
+if [ "${1:-}" != "list" ]; then
+    PROBE_ERR=$(mktemp)
+    if ! $GCALCLI_PATH list --nocolor > /dev/null 2>"$PROBE_ERR"; then
+        ERR_CONTENT=$(cat "$PROBE_ERR")
+        rm -f "$PROBE_ERR"
+        # Only treat auth-related failures as "needs OAuth". Network errors,
+        # quota errors, etc. must surface their real message instead of being
+        # misreported as an authentication problem.
+        if echo "$ERR_CONTENT" | grep -qiE 'credential|oauth|token|authenticat'; then
+            print_oauth_guide
+        else
+            echo -e "${RED}gcalcli error:${NC}" >&2
+            echo "$ERR_CONTENT" >&2
+        fi
+        exit 1
+    fi
+    rm -f "$PROBE_ERR"
 fi
 
 # 3. Run the command
